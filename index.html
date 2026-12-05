@@ -149,7 +149,7 @@ th small{font-weight:400;opacity:.8}
 <h2>4. Nama siswa</h2>
 <div class="row">
 <div class="g"><label>Upload daftar nama (Excel .xlsx / .xls / .csv)</label><input type="file" id="file1" accept=".xlsx,.xls,.csv"></div>
-<button id="tpln" style="display:none">Download template nama</button>
+<button id="tpln">Download template nama</button>
 </div>
 <div class="msg">Kolom Nama saja sudah cukup (baris pertama judul kolom). Kolom No boleh ada, nama contoh di template silakan diganti.</div>
 <div class="row" style="margin-top:10px">
@@ -165,7 +165,7 @@ th small{font-weight:400;opacity:.8}
 <h2>5. Upload nilai akhir dan penilaian lain</h2>
 <div class="row">
 <div class="g"><label>Upload Excel (.xlsx / .xls / .csv)</label><input type="file" id="file2" accept=".xlsx,.xls,.csv"></div>
-<button id="tpl" style="display:none">Download template</button>
+<button id="tpl">Download template</button>
 </div>
 <div class="msg">Kolom: Nama, Nilai Akhir, lalu satu kolom per penilaian lain (judul sama dengan langkah 1). Dicocokkan lewat nama. Nilai juga bisa diisi langsung di tabel hasil (kolom kuning).</div>
 </div>
@@ -181,7 +181,7 @@ th small{font-weight:400;opacity:.8}
 <div class="warn" style="margin-top:12px"><span>⚠️</span><div><b>Harap langsung download!</b> File tidak disimpan di database. Tekan <b>Download Excel</b> sebelum menutup atau memuat ulang halaman.</div></div>
 <div class="wrap" id="tbl"></div>
 <div class="row" style="margin-top:10px">
-<button class="p" id="xl" style="display:none">Download Excel</button>
+<button class="p" id="xl">Download Excel</button>
 <button id="cp">Salin untuk Excel</button>
 </div>
 <div class="msg" id="cpmsg">Nilai di tabel bisa diedit. Mengubah nilai kuning atau NA akan membuat ulang nilai siswa itu.</div>
@@ -463,7 +463,15 @@ $('cp').onclick=function(){
   $('cpmsg').textContent=ok?'Tersalin. Paste di Excel atau Google Sheets.':'Jika belum tersalin, tekan lama pada kotak teks di bawah lalu pilih Salin.';
 };
 var DL=null;
-if(window.claude&&claude.use){claude.use('downloads').then(function(d){if(d){DL=d;$('xl').style.display='';$('tpl').style.display='';$('tpln').style.display=''}}).catch(function(){})}
+function saveFile(name,blob){
+  if(DL)return DL.save({filename:name,data:blob});
+  return new Promise(function(res){
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);res();
+  });
+}
+if(window.claude&&claude.use){claude.use('downloads').then(function(d){if(d){DL=d}}).catch(function(){})}
 $('xl').onclick=function(){
   if(!S.length){$('cpmsg').textContent='Belum ada siswa.';return}
   var c=cfg(),nc=3+c.ex.length+c.n,last=nc,w=c.wEx.concat(c.wGen).map(r2);
@@ -482,7 +490,7 @@ $('xl').onclick=function(){
   ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:last}},{s:{r:1,c:0},e:{r:1,c:last}}];
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nilai');
   var buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-  DL.save({filename:'daftar-nilai.xlsx',data:new Blob([buf])}).then(function(){$('cpmsg').textContent='File Excel disimpan.'}).catch(function(e){$('cpmsg').textContent=(e&&e.code==='declined')?'Download dibatalkan.':'Download gagal. Gunakan Salin untuk Excel.'});
+  saveFile('daftar-nilai.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).then(function(){$('cpmsg').textContent='File Excel disimpan.'}).catch(function(e){$('cpmsg').textContent=(e&&e.code==='declined')?'Download dibatalkan.':'Download gagal. Gunakan Salin untuk Excel.'});
 };
 $('tpl').onclick=function(){
   var c=cfg(),aoa=[['Nama','Nilai Akhir'].concat(c.ex)];
@@ -490,14 +498,14 @@ $('tpl').onclick=function(){
   if(!S.length)aoa.push(['']);
   var ws=XLSX.utils.aoa_to_sheet(aoa),cw=[{wch:28},{wch:12}];c.ex.forEach(function(){cw.push({wch:10})});ws['!cols']=cw;
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Template');
-  DL.save({filename:'template-nilai.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])}).catch(function(){});
+  saveFile('template-nilai.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).catch(function(){});
 };
 
 $('tpln').onclick=function(){
   var aoa=[['No','Nama'],[1,'Contoh: Ahmad Fauzi'],[2,'Contoh: Siti Aminah'],[3,'']];
   var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:32}];
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nama Siswa');
-  DL.save({filename:'template-nama-siswa.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])}).catch(function(){});
+  saveFile('template-nama-siswa.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).catch(function(){});
 };
 /* ---------- Navigasi langkah ---------- */
 var cards=document.querySelectorAll('main .card'),cur=0,stepBtns=[];
