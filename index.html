@@ -99,6 +99,9 @@ th small{font-weight:400;opacity:.8}
 .wn{color:#b45309;font-weight:600}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wn{color:#fbbf24}}
 :root[data-theme="dark"] .wn{color:#fbbf24}
+.how{margin:0 0 12px;padding:10px 12px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;font-size:13px;line-height:1.5;color:var(--tx)}
+.how .goal{color:var(--mu);margin:0 0 4px}
+.how ol{margin:0;padding-left:20px}.how li{margin:2px 0}.how li::marker{color:var(--ac);font-weight:700}
 </style>
 </head>
 <body>
@@ -118,27 +121,28 @@ th small{font-weight:400;opacity:.8}
 
 <div class="card">
 <h2>1. Penilaian lain (jika ada)</h2>
+<div class="how"><div class="goal">Tujuan: daftarkan nilai yang kamu isi sendiri, bukan dibuat aplikasi.</div><ol><li>Ketik nama penilaian (contoh: ASTS), lalu klik <b>Tambah</b>.</li><li>Ulangi untuk penilaian lain. Klik chip untuk menghapus.</li><li>Tidak ada penilaian lain? Kosongkan, lalu klik <b>Lanjut</b>.</li></ol></div>
 <div class="row">
 <div class="g"><label>Nama penilaian</label><input type="text" id="onm" placeholder="Contoh: ASTS"></div>
 <button class="p" id="oadd">Tambah</button>
 </div>
 <div class="chips" id="olist"></div>
-<div class="msg">Tambahkan satu per satu. Nilai ini diisi guru dan tidak dibuat aplikasi. Kosongkan jika tidak ada penilaian lain.</div>
 </div>
 
 <div class="card">
 <h2>2. Pengaturan</h2>
+<div class="how"><div class="goal">Tujuan: tentukan bentuk nilai yang akan dibuat aplikasi.</div><ol><li><b>Jumlah nilai</b>: banyak kolom nilai (N1, N2, dst.) per siswa.</li><li><b>Terendah dan tertinggi</b>: batas rentang tiap nilai yang dibuat.</li><li><b>Nilai akhir default</b>: dipakai jika NA siswa kosong.</li></ol></div>
 <div class="grid">
 <div><label>Jumlah nilai yang dibuat</label><input type="number" id="cnt" value="5" min="1" max="30"></div>
 <div><label>Nilai terendah</label><input type="number" id="mn" value="70"></div>
 <div><label>Nilai tertinggi</label><input type="number" id="mx" value="100"></div>
 <div><label>Nilai akhir default</label><input type="number" id="df" value="85" step="0.01"></div>
 </div>
-<div class="msg">Nilai akhir default dipakai untuk siswa yang NA-nya kosong.</div>
 </div>
 
 <div class="card">
 <h2>3. Pembobotan</h2>
+<div class="how"><div class="goal">Tujuan: atur seberapa besar tiap nilai memengaruhi NA.</div><ol><li>Isi bobot (%) tiap penilaian lain di bagian atas.</li><li>Sisa bobot otomatis dibagi rata ke nilai yang dibuat. Hilangkan centang jika ingin mengatur sendiri.</li><li>Usahakan total bobot 100%.</li></ol></div>
 <div id="wbox"></div>
 <div class="tot" id="wtot"></div>
 <div class="row" style="margin-top:10px"><button id="weq">Samakan semua bobot</button></div>
@@ -147,11 +151,12 @@ th small{font-weight:400;opacity:.8}
 
 <div class="card">
 <h2>4. Data siswa dan nilai acuan</h2>
+<div class="how"><div class="goal">Tujuan: masukkan nama siswa dan nilai acuannya.</div><ol><li>Pilih salah satu: <b>upload file</b> atau <b>tambah manual</b>.</li><li>Upload: klik <b>Download template</b>, isi kolom Nama, Nilai Akhir, dan penilaian lain, lalu upload filenya.</li><li>Manual: ketik nama dan nilai, lalu klik <b>Tambah</b>.</li><li>Cek jumlah siswa, lalu klik <b>Lanjut</b>.</li></ol></div>
 <div class="row">
 <div class="g"><label>Upload satu file Excel (.xlsx / .xls / .csv): nama siswa + nilai akhir + penilaian lain</label><input type="file" id="file2" accept=".xlsx,.xls,.csv"></div>
 <button id="tpl">Download template</button>
 </div>
-<div class="msg">Kolom: <b>Nama</b>, <b>Nilai Akhir</b>, lalu satu kolom per penilaian lain (judul sama dengan langkah 1). Nama dan nilai masuk sekaligus dalam sekali upload. Dicocokkan lewat nama, jadi upload ulang akan memperbarui siswa yang sudah ada. Kolom Nama saja juga boleh (nilai bisa diisi belakangan di tabel hasil, kolom kuning).</div>
+<div class="msg">Dicocokkan lewat nama, jadi upload ulang memperbarui siswa yang sudah ada. Kolom Nama saja juga boleh; nilai bisa diisi belakangan di tabel hasil.</div>
 <div class="row" style="margin-top:10px">
 <div class="g" style="flex:2"><label>Atau tambah manual: nama</label><input type="text" id="nm" placeholder="Nama siswa"></div>
 <div class="g" style="max-width:130px"><label>Nilai akhir</label><input type="number" id="nf" step="0.01" placeholder="default"></div>
@@ -163,6 +168,7 @@ th small{font-weight:400;opacity:.8}
 
 <div class="card">
 <h2>5. Generate nilai dan hasil</h2>
+<div class="how"><div class="goal">Tujuan: buat nilai dan simpan hasilnya.</div><ol><li>Klik <b>Buat Nilai</b>.</li><li>Cek tabel. Nilai kuning atau NA bisa diedit, nilai siswa itu dibuat ulang otomatis.</li><li>Klik <b>Download Excel</b> sebelum menutup halaman.</li></ol></div>
 <div class="row">
 <button class="p" id="gen">Buat Nilai</button>
 <button id="clr">Kosongkan Siswa</button>
