@@ -146,12 +146,12 @@ th small{font-weight:400;opacity:.8}
 </div>
 
 <div class="card">
-<h2>4. Nama siswa</h2>
+<h2>4. Data siswa dan nilai acuan</h2>
 <div class="row">
-<div class="g"><label>Upload daftar nama (Excel .xlsx / .xls / .csv)</label><input type="file" id="file1" accept=".xlsx,.xls,.csv"></div>
-<button id="tpln">Download template nama</button>
+<div class="g"><label>Upload satu file Excel (.xlsx / .xls / .csv): nama siswa + nilai akhir + penilaian lain</label><input type="file" id="file2" accept=".xlsx,.xls,.csv"></div>
+<button id="tpl">Download template</button>
 </div>
-<div class="msg">Kolom Nama saja sudah cukup (baris pertama judul kolom). Kolom No boleh ada, nama contoh di template silakan diganti.</div>
+<div class="msg">Kolom: <b>Nama</b>, <b>Nilai Akhir</b>, lalu satu kolom per penilaian lain (judul sama dengan langkah 1). Nama dan nilai masuk sekaligus dalam sekali upload. Dicocokkan lewat nama, jadi upload ulang akan memperbarui siswa yang sudah ada. Kolom Nama saja juga boleh (nilai bisa diisi belakangan di tabel hasil, kolom kuning).</div>
 <div class="row" style="margin-top:10px">
 <div class="g" style="flex:2"><label>Atau tambah manual: nama</label><input type="text" id="nm" placeholder="Nama siswa"></div>
 <div class="g" style="max-width:130px"><label>Nilai akhir</label><input type="number" id="nf" step="0.01" placeholder="default"></div>
@@ -162,16 +162,7 @@ th small{font-weight:400;opacity:.8}
 </div>
 
 <div class="card">
-<h2>5. Upload nilai akhir dan penilaian lain</h2>
-<div class="row">
-<div class="g"><label>Upload Excel (.xlsx / .xls / .csv)</label><input type="file" id="file2" accept=".xlsx,.xls,.csv"></div>
-<button id="tpl">Download template</button>
-</div>
-<div class="msg">Kolom: Nama, Nilai Akhir, lalu satu kolom per penilaian lain (judul sama dengan langkah 1). Dicocokkan lewat nama. Nilai juga bisa diisi langsung di tabel hasil (kolom kuning).</div>
-</div>
-
-<div class="card">
-<h2>6. Generate nilai dan hasil</h2>
+<h2>5. Generate nilai dan hasil</h2>
 <div class="row">
 <button class="p" id="gen">Buat Nilai</button>
 <button id="clr">Kosongkan Siswa</button>
@@ -428,23 +419,22 @@ function parseRows(rows){
   }
   return out;
 }
-function importFile(f,mode){
+function importFile(f){
   readRows(f,function(rows){
     var recs=parseRows(rows),added=0,upd=0;
     recs.forEach(function(r){
       var i=findIdx(r.name);
-      if(i<0){S.push({name:r.name,final:mode==='scores'?r.final:'',exm:mode==='scores'?r.exm:{},scores:[],err:''});added++}
-      else if(mode==='scores'){
+      if(i<0){S.push({name:r.name,final:r.final,exm:r.exm,scores:[],err:''});added++}
+      else{
         if(r.final!=='')S[i].final=r.final;
         Object.keys(r.exm).forEach(function(k){S[i].exm[k]=r.exm[k]});upd++;
       }
     });
-    $('info').textContent=mode==='names'?added+' siswa ditambahkan.':upd+' siswa diperbarui'+(added?', '+added+' siswa baru ditambahkan (nama belum ada di daftar)':'')+'. Lanjut ke Buat Nilai.';
+    $('info').textContent=recs.length?(added+' siswa ditambahkan'+(upd?', '+upd+' siswa diperbarui':'')+'. Lanjut ke Buat Nilai.'):'Tidak ada data siswa yang terbaca. Cek judul kolom (Nama, Nilai Akhir).';
     render();
   });
 }
-$('file1').addEventListener('change',function(e){if(e.target.files[0])importFile(e.target.files[0],'names');e.target.value=''});
-$('file2').addEventListener('change',function(e){if(e.target.files[0])importFile(e.target.files[0],'scores');e.target.value=''});
+$('file2').addEventListener('change',function(e){if(e.target.files[0])importFile(e.target.files[0]);e.target.value=''});
 
 /* ---------- Ekspor ---------- */
 function names(c){var h=c.ex.slice();for(var i=1;i<=c.n;i++)h.push('N'+i);return h}
@@ -494,19 +484,13 @@ $('xl').onclick=function(){
 };
 $('tpl').onclick=function(){
   var c=cfg(),aoa=[['Nama','Nilai Akhir'].concat(c.ex)];
-  S.forEach(function(s){aoa.push([s.name])});
-  if(!S.length)aoa.push(['']);
+  S.forEach(function(s){aoa.push([s.name,s.final===undefined?'':s.final].concat(exVals(s,c)))});
+  if(!S.length){aoa.push(['Contoh: Ahmad Fauzi',85].concat(c.ex.map(function(){return 80})));aoa.push(['Contoh: Siti Aminah',90].concat(c.ex.map(function(){return 85})));aoa.push([''])}
   var ws=XLSX.utils.aoa_to_sheet(aoa),cw=[{wch:28},{wch:12}];c.ex.forEach(function(){cw.push({wch:10})});ws['!cols']=cw;
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Template');
   saveFile('template-nilai.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).catch(function(){});
 };
 
-$('tpln').onclick=function(){
-  var aoa=[['No','Nama'],[1,'Contoh: Ahmad Fauzi'],[2,'Contoh: Siti Aminah'],[3,'']];
-  var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:32}];
-  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nama Siswa');
-  saveFile('template-nama-siswa.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).catch(function(){});
-};
 /* ---------- Navigasi langkah ---------- */
 var cards=document.querySelectorAll('main .card'),cur=0,stepBtns=[];
 cards.forEach(function(c,i){
