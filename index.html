@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guru Malas Masakini</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--bd:#dfe3e8;--ac:#2563eb;--act:#fff;--ok:#15803d;--er:#b42318;--hl:#fff7e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1b2026;--tx:#e8eaed;--mu:#9aa4b2;--bd:#2d343c;--ac:#5b8def;--act:#0b1220;--ok:#4ade80;--er:#f97066;--hl:#3a3320}}
@@ -479,7 +480,7 @@ $('rb').onclick=function(){
   RB=true;
   if(genAll())$('info').textContent='Dibulatkan. NA, nilai penilaian lain, N1 dst., dan Rata-rata kini bilangan bulat (tanpa koma). File Excel juga berisi bilangan bulat.';
 };
-$('xl').onclick=function(){
+function xlPlain(){
   if(!S.length){$('cpmsg').textContent='Belum ada siswa.';return}
   var c=cfg(),nc=3+c.ex.length+c.n,last=nc,w=c.wEx.concat(c.wGen).map(r2);
   var aoa=[['DAFTAR NILAI'],['Rentang nilai dibuat: '+c.mn+' - '+c.mx+'   |   Rata-rata tertimbang semua nilai = NA'],[],
@@ -499,7 +500,51 @@ $('xl').onclick=function(){
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nilai');
   var buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
   saveFile('daftar-nilai.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).then(function(){$('cpmsg').textContent='File Excel disimpan.'}).catch(function(e){$('cpmsg').textContent=(e&&e.code==='declined')?'Download dibatalkan.':'Download gagal. Gunakan Salin untuk Excel.'});
-};
+}
+function xlStyled(){
+  if(!S.length){$('cpmsg').textContent='Belum ada siswa.';return}
+  var c=cfg(),nc=3+c.ex.length+c.n,total=nc+1,w=c.wEx.concat(c.wGen).map(r2),i,j;
+  var wb=new ExcelJS.Workbook();
+  var ws=wb.addWorksheet('Nilai',{views:[{state:'frozen',xSplit:2,ySplit:5}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  var thin={style:'thin',color:{argb:'FF8EA9C1'}},box={top:thin,left:thin,bottom:thin,right:thin};
+  var blue={type:'pattern',pattern:'solid',fgColor:{argb:'FFBDD7EE'}},blue2={type:'pattern',pattern:'solid',fgColor:{argb:'FFDDEBF7'}};
+  var ctr={horizontal:'center',vertical:'middle',wrapText:true};
+  ws.mergeCells(1,1,1,total);ws.getCell(1,1).value='DAFTAR NILAI';
+  ws.getCell(1,1).font={bold:true,size:16,color:{argb:'FF1F3864'}};ws.getCell(1,1).alignment=ctr;ws.getRow(1).height=28;
+  ws.mergeCells(2,1,2,total);ws.getCell(2,1).value='Rentang nilai dibuat: '+c.mn+' - '+c.mx+'   |   Rata-rata tertimbang semua nilai = NA';
+  ws.getCell(2,1).font={italic:true,size:10,color:{argb:'FF44546A'}};ws.getCell(2,1).alignment=ctr;
+  var head=['No','Nama','NA'].concat(names(c),['Rata-rata']);
+  head.forEach(function(t,k){
+    var cl=ws.getCell(4,k+1);cl.value=t;cl.font={bold:true,color:{argb:'FF1F3864'}};cl.fill=blue;cl.alignment=ctr;cl.border=box;
+  });
+  ws.getRow(4).height=24;
+  var bob=['','Bobot (%)',''].concat(w,[r2(c.W)]);
+  bob.forEach(function(t,k){
+    var cl=ws.getCell(5,k+1);cl.value=(t===''?null:t);cl.font={bold:true,size:10,color:{argb:'FF1F3864'}};cl.fill=blue2;cl.alignment=ctr;cl.border=box;
+    if(k>=3)cl.numFmt='General';
+  });
+  var fc=XLSX.utils.encode_col(3),lc=XLSX.utils.encode_col(nc-1);
+  S.forEach(function(s,r){
+    var row=rowOf(s,r,c),rr=6+r;
+    for(i=0;i<row.length;i++){
+      var cl=ws.getCell(rr,i+1);cl.value=(row[i]===''?null:row[i]);cl.border=box;
+      cl.alignment=(i===1)?{horizontal:'left',vertical:'middle',indent:1}:{horizontal:'center',vertical:'middle'};
+      if(i>=2)cl.numFmt=RB?'0':'General';
+      if(i>=3+c.ex.length)cl.numFmt='0';
+    }
+    var f=(RB?'ROUND(':'')+'SUMPRODUCT('+fc+rr+':'+lc+rr+',$'+fc+'$5:$'+lc+'$5)/SUM($'+fc+'$5:$'+lc+'$5)'+(RB?',0)':'');
+    var ac=ws.getCell(rr,total);ac.value={formula:f,result:av(avgAll(s,c))};
+    ac.numFmt=RB?'0':'0.00';ac.font={bold:true};ac.alignment={horizontal:'center',vertical:'middle'};ac.border=box;
+    if(r%2===1)for(j=1;j<=total;j++)ws.getCell(rr,j).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF5F9FD'}};
+  });
+  ws.getColumn(1).width=6;ws.getColumn(2).width=30;ws.getColumn(3).width=9;
+  for(i=4;i<=nc;i++)ws.getColumn(i).width=11;
+  ws.getColumn(total).width=12;
+  wb.xlsx.writeBuffer().then(function(buf){
+    return saveFile('daftar-nilai.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  }).then(function(){$('cpmsg').textContent='File Excel disimpan.'}).catch(function(e){$('cpmsg').textContent=(e&&e.code==='declined')?'Download dibatalkan.':'Download gagal. Gunakan Salin untuk Excel.'});
+}
+$('xl').onclick=function(){if(window.ExcelJS)xlStyled();else xlPlain()};
 $('tpl').onclick=function(){
   var c=cfg(),aoa=[['Nama','Nilai Akhir'].concat(c.ex)];
   S.forEach(function(s){aoa.push([s.name,s.final===undefined?'':s.final].concat(exVals(s,c)))});
