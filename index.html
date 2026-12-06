@@ -170,9 +170,10 @@ th small{font-weight:400;opacity:.8}
 
 <div class="card">
 <h2>5. Generate nilai dan hasil</h2>
-<div class="how"><div class="goal">Tujuan: buat nilai dan simpan hasilnya.</div><ol><li>Klik <b>Buat Nilai</b>.</li><li>Cek tabel. Nilai kuning atau NA bisa diedit, nilai siswa itu dibuat ulang otomatis.</li><li>Klik <b>Download Excel</b> sebelum menutup halaman.</li></ol></div>
+<div class="how"><div class="goal">Tujuan: buat nilai dan simpan hasilnya.</div><ol><li>Klik <b>Buat Nilai</b>. Klik <b>Bulatkan</b> jika ingin semua angka (NA, nilai lain, Rata-rata) menjadi bilangan bulat.</li><li>Cek tabel. Nilai kuning atau NA bisa diedit, nilai siswa itu dibuat ulang otomatis.</li><li>Klik <b>Download Excel</b> sebelum menutup halaman.</li></ol></div>
 <div class="row">
 <button class="p" id="gen">Buat Nilai</button>
+<button id="rb">Bulatkan</button>
 <button id="clr">Kosongkan Siswa</button>
 </div>
 <div class="msg">Nilai yang dibuat berupa bilangan bulat (tanpa koma) dan dihitung agar rata-rata tertimbang sama dengan NA.</div>
@@ -191,6 +192,7 @@ th small{font-weight:400;opacity:.8}
 </main>
 
 <script>
+var RB=false;
 var S=[],OTH=[{name:'ASTS',w:25},{name:'ASAS',w:25}],GW=[],WEVEN=true;
 var $=function(i){return document.getElementById(i)};
 function key(x){return String(x).trim().toLowerCase()}
@@ -200,6 +202,7 @@ function r2(x){return Math.round(x*100)/100}
 function fmt(x){return r2(x).toString()}
 function num(v){var x=parseFloat(String(v).replace(',','.'));return isNaN(x)?'':x}
 function add(a,b){return a+b}
+function av(a){return RB?Math.round(a):r2(a)}
 
 function cfg(){
   var n=Math.max(1,Math.min(30,parseInt($('cnt').value)||1)),i;
@@ -248,6 +251,7 @@ function makeW(target,ws,mn,mx){
 function genOne(s){
   var c=cfg();
   var t=(s.final===''||s.final==null||isNaN(s.final))?c.df:s.final;
+  if(RB){t=Math.round(t);Object.keys(s.exm||{}).forEach(function(k){if(s.exm[k]!==''&&s.exm[k]!=null&&!isNaN(s.exm[k]))s.exm[k]=Math.round(s.exm[k])})}
   s.final=t;s.scores=[];s.err='';
   var ev=exVals(s,c),fixed=0,i;
   for(i=0;i<ev.length;i++){
@@ -264,7 +268,7 @@ function genAll(){
   if(isNaN(c.mn)||isNaN(c.mx)||c.mn>c.mx){$('info').textContent='Nilai terendah harus lebih kecil dari tertinggi.';return false}
   if(c.wGen.reduce(add,0)<=0){$('info').textContent='Bobot nilai yang dibuat harus lebih dari 0. Cek langkah Pembobotan.';return false}
   S.forEach(genOne);render();
-  var bad=S.filter(function(s){return s.err}).length,near=S.filter(function(s){return !s.err&&s.scores.length&&Math.abs(avgAll(s,c)-s.final)>=0.005}).length;
+  var bad=S.filter(function(s){return s.err}).length,near=S.filter(function(s){return !s.err&&s.scores.length&&Math.abs(av(avgAll(s,c))-s.final)>=0.005}).length;
   $('info').textContent=!S.length?'Tambahkan siswa dulu.':bad?bad+' siswa belum berhasil, lihat pesan merah di kolom Rata-rata.':'Selesai. Nilai berupa bilangan bulat tanpa koma.'+(near?' '+near+' siswa rata-ratanya hanya mendekati NA (kuning) karena bilangan bulat dan bobot tidak bisa pas persis. Ubah bobot atau jumlah nilai agar pas.':'');
   return true;
 }
@@ -346,7 +350,7 @@ function render(){
       var v=s.scores&&s.scores[i]!=null?s.scores[i]:'';
       h+='<td><input type="number" step="1" value="'+v+'" data-r="'+r+'" data-i="'+i+'" class="sc"></td>';
     }
-    var ok=!s.err&&s.scores&&s.scores.length,a=avgAll(s,c),d=Math.abs(a-s.final),match=ok&&d<0.005;
+    var ok=!s.err&&s.scores&&s.scores.length,a=av(avgAll(s,c)),d=Math.abs(a-s.final),match=ok&&d<0.005;
     h+='<td id="av'+r+'" class="'+(s.err?'er':match?'ok':ok?'wn':'')+'">'+(s.err?esc(s.err):ok?fmt(a)+(match?'':'<br><small>selisih '+fmt(d)+'</small>'):'-')+'</td>';
     h+='<td><button class="s" data-re="'+r+'">Ulang</button> <button class="s" data-del="'+r+'">Hapus</button></td></tr>';
   });
@@ -363,7 +367,7 @@ $('tbl').addEventListener('change',function(e){
   if(t.classList.contains('exi')){S[r].exm[key(c.ex[+t.dataset.k])]=num(t.value);genOne(S[r]);render()}
   if(t.classList.contains('sc')){
     S[r].scores[+t.dataset.i]=t.value===''?0:Math.round(parseFloat(t.value));S[r].err='';
-    var a=avgAll(S[r],c),el=$('av'+r),dd=Math.abs(a-S[r].final);el.innerHTML=fmt(a)+(dd<0.005?'':'<br><small>selisih '+fmt(dd)+'</small>');
+    var a=av(avgAll(S[r],c)),el=$('av'+r),dd=Math.abs(a-S[r].final);el.innerHTML=fmt(a)+(dd<0.005?'':'<br><small>selisih '+fmt(dd)+'</small>');
     el.className=dd<0.005?'ok':'wn';
   }
 });
@@ -454,7 +458,7 @@ function rowOf(s,r,c){
 $('cp').onclick=function(){
   var c=cfg(),w=c.wEx.concat(c.wGen),nm=names(c).map(function(k,i){return k+' ('+fmt(w[i])+'%)'});
   var L=[['No','Nama','NA'].concat(nm,['Rata-rata']).join('\t')];
-  S.forEach(function(s,r){L.push(rowOf(s,r,c).concat([fmt(avgAll(s,c))]).join('\t'))});
+  S.forEach(function(s,r){L.push(rowOf(s,r,c).concat([fmt(av(avgAll(s,c)))]).join('\t'))});
   var txt=L.join('\n'),ta=$('ta');
   ta.value=txt;ta.style.display='block';ta.select();
   var ok=false;try{ok=document.execCommand('copy')}catch(x){}
@@ -470,6 +474,11 @@ function saveFile(name,blob){
   });
 }
 if(window.claude&&claude.use){claude.use('downloads').then(function(d){if(d){DL=d}}).catch(function(){})}
+$('rb').onclick=function(){
+  if(!S.length){$('info').textContent='Tambahkan siswa dulu.';return}
+  RB=true;
+  if(genAll())$('info').textContent='Dibulatkan. NA, nilai penilaian lain, N1 dst., dan Rata-rata kini bilangan bulat (tanpa koma). File Excel juga berisi bilangan bulat.';
+};
 $('xl').onclick=function(){
   if(!S.length){$('cpmsg').textContent='Belum ada siswa.';return}
   var c=cfg(),nc=3+c.ex.length+c.n,last=nc,w=c.wEx.concat(c.wGen).map(r2);
@@ -478,9 +487,10 @@ $('xl').onclick=function(){
     ['','Bobot (%)',''].concat(w,[r2(c.W)])];
   S.forEach(function(s,r){aoa.push(rowOf(s,r,c).concat(['']))});
   var ws=XLSX.utils.aoa_to_sheet(aoa),fc=XLSX.utils.encode_col(3),lc=XLSX.utils.encode_col(nc-1);
+  if(RB){var rngc=XLSX.utils.decode_range(ws['!ref']);for(var R=5;R<aoa.length;R++)for(var C=2;C<last;C++){var cl=ws[XLSX.utils.encode_cell({r:R,c:C})];if(cl&&cl.t==='n')cl.z='0'}}
   S.forEach(function(s,r){
     var rr=6+r;
-    ws[XLSX.utils.encode_cell({r:rr-1,c:last})]={t:'n',v:r2(avgAll(s,c)),f:'SUMPRODUCT('+fc+rr+':'+lc+rr+',$'+fc+'$5:$'+lc+'$5)/SUM($'+fc+'$5:$'+lc+'$5)',z:'0.00'};
+    ws[XLSX.utils.encode_cell({r:rr-1,c:last})]={t:'n',v:av(avgAll(s,c)),f:(RB?'ROUND(':'')+'SUMPRODUCT('+fc+rr+':'+lc+rr+',$'+fc+'$5:$'+lc+'$5)/SUM($'+fc+'$5:$'+lc+'$5)'+(RB?',0)':''),z:(RB?'0':'0.00')};
   });
   ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:last}});
   var cw=[{wch:5},{wch:28},{wch:8}];for(var i=0;i<c.ex.length+c.n;i++)cw.push({wch:9});cw.push({wch:11});
